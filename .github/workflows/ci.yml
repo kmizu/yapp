@@ -16,7 +16,13 @@ jobs:
           java-version: '21'
       - uses: sbt/setup-sbt@v1
       - name: Test, compile benchmark parsers, and package
-        run: sbt testFull benchmark/compile package packageDoc
+        run: |
+          if ! sbt testFull benchmark/compile package packageDoc 2>&1 | tee "$RUNNER_TEMP/yapp-sbt.log"; then
+            while IFS= read -r line; do
+              printf '::error::%s\n' "${line//%/%25}"
+            done < <(tail -n 20 "$RUNNER_TEMP/yapp-sbt.log")
+            exit 1
+          fi
       - name: Generate the failure-analysis example
         run: |
           mkdir -p target/ci-generated
