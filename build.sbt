@@ -36,7 +36,7 @@ lazy val root = project.in(file(".")).settings(
   console / initialCommands += "import com.github.kmizu.yapp.*",
   Compile / doc / scalacOptions ++= Seq(
     "-sourceroot", baseDirectory.value.getAbsolutePath,
-    "-source-links:github://kmizu/yapp/master"
+    "-source-links:github://kmizu/yapp/main"
   ),
   homepage := Some(uri("https://github.com/kmizu/yapp")),
   licenses := Seq("The MIT License" -> uri("https://opensource.org/license/mit")),
