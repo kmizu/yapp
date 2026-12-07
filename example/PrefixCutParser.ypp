@@ -1,0 +1,4 @@
+// Both alternatives start with "a". The digit selects the alternative.
+String start = lower "!" %{"lower"} / upper "?" %{"upper"};
+lower = "a" [0-4];
+upper = "a" [5-9];

@@ -1,0 +1,3 @@
+start = row ("\r\n" row / "\n" row)* ("\r\n" / "\n")? !_;
+row = cell ("," cell)*;
+cell = "\"" ("\"\"" / [^"])* "\"" / [^",\r\n]*;

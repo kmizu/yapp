@@ -15,6 +15,6 @@ package com.github.kmizu.yapp
 
 case class Position(line: Int, column: Int) {
   override def toString: String = {
-    line + ":" + column
+    s"$line:$column"
   }
 }

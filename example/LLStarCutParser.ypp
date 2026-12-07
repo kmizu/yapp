@@ -1,0 +1,3 @@
+// The shared digit prefix can be any length. The next letter selects the alternative.
+String start = digits "a" "!" %{"first"} / digits "b" "?" %{"second"};
+digits = [0-9]+;

@@ -1,0 +1,11 @@
+// A keyword boundary distinguishes commands from longer names such as "letter".
+Object start <[ String key = null; String payload = null; ]> =
+  "let" gap key:name space "=" space payload:quoted space !_ %{java.util.List.of("let", key, payload)}
+  / "print" gap payload:quoted space !_ %{java.util.List.of("print", payload)}
+  / key:name space !_ %{java.util.List.of("name", key)};
+String name <[ Character c = null; StringBuilder text = new StringBuilder(); ]> =
+  (c:[a-z] <[ text.append(c); ]>)+ %{text.toString()};
+String quoted <[ Character c = null; StringBuilder text = new StringBuilder(); ]> =
+  "\"" (!["\r\n] c:_ <[ text.append(c); ]>)* "\"" %{text.toString()};
+gap = [ \t]+;
+space = [ \t]*;

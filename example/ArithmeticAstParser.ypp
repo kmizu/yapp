@@ -1,0 +1,11 @@
+// Tagged AST nodes are immutable lists, such as ["+", ["number", "2"], ...].
+Object start <[ Object tree = null; ]> = space tree:sum !_ %{tree};
+Object sum <[ Object left = null, right = null; String operator = null; ]> =
+  left:product ((operator:"+" space right:product) <[ left = java.util.List.of(operator, left, right); ]>)* %{left};
+Object product <[ Object left = null, right = null; ]> =
+  left:atom (("*" space right:atom) <[ left = java.util.List.of("*", left, right); ]>)* %{left};
+Object atom <[ Object nested = null; String digits = null; ]> =
+  "(" space nested:sum ")" space %{nested} / digits:number space %{java.util.List.of("number", digits)};
+String number <[ StringBuilder text = new StringBuilder(); Character digit = null; ]> =
+  (digit:[0-9] <[ text.append(digit); ]>)+ %{text.toString()};
+space = [ \t\r\n]*;

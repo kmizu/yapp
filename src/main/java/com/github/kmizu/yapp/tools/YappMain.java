@@ -20,7 +20,10 @@ import com.github.kmizu.yapp.parser.Token;
 import com.github.kmizu.yapp.tools.CommandLineParser.OptionType;
 import com.github.kmizu.yapp.translator.AutoCutInserter;
 import com.github.kmizu.yapp.translator.AutoCutInserterUsingFirstSet;
+import com.github.kmizu.yapp.translator.AutoCutInserterUsingFailure;
 import com.github.kmizu.yapp.translator.AutoCutInserterUsingFollowSet;
+import com.github.kmizu.yapp.translator.AutoCutInserterUsingLLStar;
+import com.github.kmizu.yapp.translator.AutoCutInserterUsingPrefixes;
 import com.github.kmizu.yapp.translator.BoundedQualifierCounter;
 import com.github.kmizu.yapp.translator.CodeGeneratorFromIst;
 import com.github.kmizu.yapp.translator.ComposableTranslator;
@@ -65,6 +68,9 @@ public class YappMain {
           .opt("inl",      "--inl",      OptionType.INT,  "--inl        inline nonterminal expression")
           .opt("ACfirst",  "--ACfirst",  OptionType.INT,  "--ACfirst    auto cut insertion by first set method")
           .opt("ACfollow", "--ACfollow", OptionType.NONE, "--ACfollow   auto cut insertion by follow set method")
+          .opt("autoCutPrefix", "--auto-cut-prefix", OptionType.NONE, "--auto-cut-prefix  insert cuts using bounded input prefixes")
+          .opt("autoCutFailure", "--auto-cut-failure", OptionType.NONE, "--auto-cut-failure  insert cuts using exact PEG failure analysis")
+          .opt("autoCutLLStar", "--auto-cut-llstar", OptionType.NONE, "--auto-cut-llstar  insert cuts using LL(*)-style analysis")
           .opt("space",    "--space",    OptionType.NONE,  "--space      calculate space complexity of specified rule");
     StringBuilder usage = new StringBuilder();
     usage.append("Usage: java com.github.kmizu.yapp.tools.YappMain [options ...] <file name> [<dest dir>]" + LINE_SEPARATOR)
@@ -131,14 +137,25 @@ public class YappMain {
     if(has("time")) {
       start = System.currentTimeMillis();
     }
-    if(has("ac")) {
+    if(has("autoCutFailure") || has("autoCutLLStar") || has("autoCutPrefix") || has("ac")) {
+      Translator<Grammar, Grammar> insertCuts;
+      if(has("autoCutFailure")) {
+        insertCuts = new AutoCutInserterUsingFailure();
+      }else if(has("autoCutLLStar")) {
+        insertCuts = new AutoCutInserterUsingLLStar();
+      }else if(has("autoCutPrefix")) {
+        insertCuts = new AutoCutInserterUsingPrefixes();
+      }else {
+        insertCuts = ComposableTranslator.<Grammar>empty()
+          .compose(has("ACfirst") ? new AutoCutInserterUsingFirstSet(getInt("ACfirst")) : new IdentityTranslator<Grammar>())
+          .compose(new CutCounter())
+          .compose(has("ACfollow") ? new AutoCutInserterUsingFollowSet() : new IdentityTranslator<Grammar>());
+      }
       Translator<File, Void> compiler = ComposableTranslator.<File>empty()
         .compose(new Parser(getString("pre", "")))
         .compose(new MacroExpander())
         .compose(new SyntaxSugarExpander())
-        .compose(has("ACfirst") ? new AutoCutInserterUsingFirstSet(getInt("ACfirst")) : new IdentityTranslator<Grammar>())
-        .compose(new CutCounter())
-        .compose(has("ACfollow") ? new AutoCutInserterUsingFollowSet() : new IdentityTranslator<Grammar>())
+        .compose(insertCuts)
         .compose(new CutCounter())
         .compose(new GrammarToIstTranslator(false))
         .compose(new CodeGeneratorFromIst(has("package") ? getString("package") : null, dstDir, !has("Onj")));        
