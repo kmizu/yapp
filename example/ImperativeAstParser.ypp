@@ -1,0 +1,45 @@
+// A small block-structured language. The result is an immutable tagged-list AST.
+macro $keyword(#word) = #word ![a-zA-Z0-9_] space;
+macro $token(#text) = #text space;
+
+Object program <[ Object item = null; java.util.ArrayList<Object> statements = new java.util.ArrayList<>(); ]> =
+  space (item:statement <[ statements.add(item); ]>)* !_
+  %{java.util.List.of("program", java.util.List.copyOf(statements))};
+
+Object statement <[ String name = null; Object expr = null, yes = null, no = null; ]> =
+  $keyword("let") name:identifier $token("=") expr:expression $token(";")
+  %{java.util.List.of("let", name, expr)}
+  / $keyword("if") $token("(") expr:expression $token(")") yes:block ($keyword("else") no:block)?
+  %{java.util.List.of("if", expr, yes, java.util.Optional.ofNullable(no))}
+  / $keyword("while") $token("(") expr:expression $token(")") yes:block
+  %{java.util.List.of("while", expr, yes)}
+  / $keyword("return") expr:expression $token(";")
+  %{java.util.List.of("return", expr)}
+  / name:identifier $token("=") expr:expression $token(";")
+  %{java.util.List.of("assign", name, expr)};
+
+Object block <[ Object item = null; java.util.ArrayList<Object> statements = new java.util.ArrayList<>(); ]> =
+  $token("{") (item:statement <[ statements.add(item); ]>)* $token("}")
+  %{java.util.List.of("block", java.util.List.copyOf(statements))};
+
+Object expression <[ Object left = null, right = null; String op = null; ]> =
+  left:sum (((op:"==" / op:"<") space right:sum)
+  <[ left = java.util.List.of(op, left, right); ]>)? %{left};
+Object sum <[ Object left = null, right = null; String op = null; ]> =
+  left:product (((op:"+" / op:"-") space right:product)
+  <[ left = java.util.List.of(op, left, right); ]>)* %{left};
+Object product <[ Object left = null, right = null; ]> =
+  left:atom (($token("*") right:atom)
+  <[ left = java.util.List.of("*", left, right); ]>)* %{left};
+Object atom <[ Object inner = null; String text = null; ]> =
+  $token("(") inner:expression $token(")") %{inner}
+  / text:integer %{java.util.List.of("integer", text)}
+  / text:identifier %{java.util.List.of("name", text)};
+
+String identifier <[ Character c = null; StringBuilder text = new StringBuilder(); ]> =
+  !reserved c:[a-zA-Z_] <[ text.append(c); ]>
+  (c:[a-zA-Z0-9_] <[ text.append(c); ]>)* space %{text.toString()};
+String integer <[ Character c = null; StringBuilder text = new StringBuilder(); ]> =
+  (c:[0-9] <[ text.append(c); ]>)+ space %{text.toString()};
+reserved = ("let" / "if" / "else" / "while" / "return") ![a-zA-Z0-9_];
+space = ([ \t\r\n] / "//" [^\r\n]*)*;

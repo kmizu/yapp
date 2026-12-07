@@ -121,6 +121,62 @@ public class GrammarCorpusTest {
         rejects("x=%"), rejects("x=%G1"), rejects("a=1&"), rejects("=missing"), rejects("a&&b"));
   }
 
+  @Test
+  public void imperativeProgramsPreserveNestedControlFlowAndPrecedence() throws Exception {
+    Object name = List.of("name", "x");
+    Object one = List.of("integer", "1");
+    Object two = List.of("integer", "2");
+    Object three = List.of("integer", "3");
+    Object ret = List.of("return", name);
+    Object decrement = List.of("assign", "x", List.of("-", name, one));
+    Object body = List.of("block", List.of(decrement));
+    Object condition = List.of("<", name, three);
+    check("ImperativeAstParser",
+        accepts("// empty\n", List.of("program", List.of())),
+        accepts("let x = 1 + 2 * 3; return x;", List.of("program", List.of(
+            List.of("let", "x", List.of("+", one, List.of("*", two, three))), ret))),
+        accepts("while (x < 3) { x = x - 1; }", List.of("program", List.of(
+            List.of("while", condition, body)))),
+        accepts("if (x < 3) { x = x - 1; } else { return x; }", List.of("program", List.of(
+            List.of("if", condition, body, Optional.of(List.of("block", List.of(ret))))))),
+        accepts("if (x < 3) { while (x < 3) { x = x - 1; } }", List.of("program", List.of(
+            List.of("if", condition, List.of("block", List.of(List.of("while", condition, body))),
+                Optional.empty())))),
+        accepts("letdown = (1 + 2) * 3; // identifier, not a keyword", List.of("program", List.of(
+            List.of("assign", "letdown", List.of("*", List.of("+", one, two), three))))),
+        rejects("let if = 1;"), rejects("if (x) { return x;"),
+        rejects("while (x) return x;"), rejects("x = 1 +;"), rejects("return 1; trailing"));
+  }
+
+  @Test
+  public void sqlPreservesProjectionsBooleanPrecedenceAndEscapedStrings() throws Exception {
+    Object id = List.of("column", "id");
+    Object one = List.of("integer", "1");
+    Object two = List.of("integer", "2");
+    Object equality = List.of("=", id, one);
+    Object comparison = List.of(">=", id, two);
+    Object stringTest = List.of("=", List.of("column", "name"), List.of("string", "O'Brien"));
+    check("SqlSelectAstParser",
+        accepts("SeLeCt * FrOm accounts", List.of("select", List.of("*"), "accounts",
+            Optional.empty(), Optional.empty(), Optional.empty())),
+        accepts("SELECT id, name FROM accounts WHERE id = 1 OR id >= 2 AND name = 'O''Brien' "
+                + "ORDER BY id DESC LIMIT 10;", List.of("select", List.of("id", "name"), "accounts",
+            Optional.of(List.of("or", equality, List.of("and", comparison, stringTest))),
+            Optional.of(List.of("id", "desc")), Optional.of("10"))),
+        accepts("select id from accounts where (id = 1 OR id >= 2) AND name = 'O''Brien'",
+            List.of("select", List.of("id"), "accounts",
+                Optional.of(List.of("and", List.of("or", equality, comparison), stringTest)),
+                Optional.empty(), Optional.empty())),
+        accepts("-- report\nselect order_id from accounts order by order_id;", List.of(
+            "select", List.of("order_id"), "accounts", Optional.empty(),
+            Optional.of(List.of("order_id", "asc")), Optional.empty())),
+        rejects("selectx * from accounts"), rejects("select id, from accounts"),
+        rejects("select * from accounts where id >="),
+        rejects("select * from accounts where name = 'open"),
+        rejects("select * from accounts order id"),
+        rejects("select * from accounts; select * from other"));
+  }
+
   private void check(String name, Sample... samples) throws Exception {
     Path grammar = Path.of("example", name + ".ypp");
     Path output = temporary.newFolder().toPath();

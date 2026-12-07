@@ -1,0 +1,49 @@
+// A single-table SELECT subset with case-insensitive keywords and a tagged-list AST.
+macro $keyword(#word) = #word ![a-zA-Z0-9_] space;
+macro $token(#text) = #text space;
+
+Object query <[ Object columns = null, filter = null, sort = null; String table = null, limit = null; ]> =
+  space select columns:projection from table:identifier (where filter:disjunction)?
+  (order by sort:ordering)? (limitKeyword limit:integer)? $token(";")? !_
+  %{java.util.List.of("select", columns, table, java.util.Optional.ofNullable(filter),
+                       java.util.Optional.ofNullable(sort), java.util.Optional.ofNullable(limit))};
+Object projection <[ String column = null; java.util.ArrayList<String> columns = new java.util.ArrayList<>(); ]> =
+  $token("*") %{java.util.List.of("*")}
+  / column:identifier <[ columns.add(column); ]>
+  (($token(",") column:identifier) <[ columns.add(column); ]>)* %{java.util.List.copyOf(columns)};
+Object ordering <[ String column = null, direction = "asc"; ]> =
+  column:identifier ((desc <[ direction = "desc"; ]>) / asc)?
+  %{java.util.List.of(column, direction)};
+
+Object disjunction <[ Object left = null, right = null; ]> =
+  left:conjunction ((orKeyword right:conjunction) <[ left = java.util.List.of("or", left, right); ]>)* %{left};
+Object conjunction <[ Object left = null, right = null; ]> =
+  left:predicate ((andKeyword right:predicate) <[ left = java.util.List.of("and", left, right); ]>)* %{left};
+Object predicate <[ Object left = null, right = null; String op = null; ]> =
+  $token("(") left:disjunction $token(")") %{left}
+  / left:operand (op:"<=" / op:">=" / op:"<>" / op:"=" / op:"<" / op:">") space right:operand
+  %{java.util.List.of(op, left, right)};
+Object operand <[ String text = null; ]> =
+  text:quoted %{java.util.List.of("string", text)}
+  / text:integer %{java.util.List.of("integer", text)}
+  / text:identifier %{java.util.List.of("column", text)};
+
+String identifier <[ Character c = null; StringBuilder text = new StringBuilder(); ]> =
+  !(select / from / where / order / by / limitKeyword / asc / desc / andKeyword / orKeyword)
+  c:[a-zA-Z_] <[ text.append(c); ]> (c:[a-zA-Z0-9_] <[ text.append(c); ]>)* space %{text.toString()};
+String integer <[ Character c = null; StringBuilder text = new StringBuilder(); ]> =
+  (c:[0-9] <[ text.append(c); ]>)+ space %{text.toString()};
+String quoted <[ Character c = null; StringBuilder text = new StringBuilder(); ]> =
+  "'" ("''" <[ text.append("'"); ]> / c:[^'\r\n] <[ text.append(c); ]>)* "'" space %{text.toString()};
+
+select = $keyword([sS][eE][lL][eE][cC][tT]);
+from = $keyword([fF][rR][oO][mM]);
+where = $keyword([wW][hH][eE][rR][eE]);
+order = $keyword([oO][rR][dD][eE][rR]);
+by = $keyword([bB][yY]);
+limitKeyword = $keyword([lL][iI][mM][iI][tT]);
+asc = $keyword([aA][sS][cC]);
+desc = $keyword([dD][eE][sS][cC]);
+andKeyword = $keyword([aA][nN][dD]);
+orKeyword = $keyword([oO][rR]);
+space = ([ \t\r\n] / "--" [^\r\n]*)*;
