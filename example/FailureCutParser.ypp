@@ -1,0 +1,2 @@
+// Neither alternative can succeed without "!". Commit before scanning the digits.
+start = "a" [0-9]+ "!" / "a" [0-9]+ "!" "?";

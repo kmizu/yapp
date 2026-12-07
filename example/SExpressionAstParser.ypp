@@ -1,0 +1,8 @@
+// Every list and atom becomes a separate node.
+Object start <[ Object tree = null; ]> = space tree:expression !_ %{tree};
+Object expression <[ Object child = null; String word = null; java.util.ArrayList<Object> nodes = new java.util.ArrayList<>(); ]> =
+  "(" space (child:expression <[ nodes.add(child); ]>)* ")" space %{java.util.List.of("list", java.util.List.copyOf(nodes))}
+  / ":" word:symbol space %{java.util.List.of("symbol", word)};
+String symbol <[ Character c = null; StringBuilder word = new StringBuilder(); ]> =
+  (c:[a-z0-9] <[ word.append(c); ]>)+ %{word.toString()};
+space = [ \t\r\n]*;

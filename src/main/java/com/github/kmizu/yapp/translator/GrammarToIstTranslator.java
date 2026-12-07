@@ -287,7 +287,7 @@ public class GrammarToIstTranslator extends Ast.Visitor<Ist.Statement, GrammarTo
   protected Statement visit(NonTerminal node, Context context) {
     Ist.Var var = null;
     if(node.var() != null) {
-      var = new Ist.Var(node.var(), context.getType(node.var()));
+      var = new Ist.Var(node.var(), context.getType(node.name()));
     }
     return new Ist.MatchRule(
       node.pos(), var, node.name(), context.isEmpty() ? null : context.peek()
@@ -407,7 +407,7 @@ public class GrammarToIstTranslator extends Ast.Visitor<Ist.Statement, GrammarTo
   protected Statement visit(Wildcard node, Context context) {
     return new Ist.MatchAny(
       node.pos(), 
-      new Ist.Var(node.var(), Symbol.intern("String")), 
+      new Ist.Var(node.var(), Symbol.intern("Character")),
       context.isEmpty() ? null : context.peek()
     );
   }  

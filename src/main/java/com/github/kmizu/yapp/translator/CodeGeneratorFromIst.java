@@ -238,6 +238,7 @@ public class CodeGeneratorFromIst
       n("  if(true) break %s;", node.getLabel());
     }
     n("}else{");
+    capture(node.getVar());
     n("  %s = %s.getPos();", CURSOR_NAME, REGISTER_NAME);
     n("}");
     return null;
@@ -262,6 +263,7 @@ public class CodeGeneratorFromIst
       n("  if(true) break %s;", node.getLabel());
     }
     n("}else{");
+    capture(node.getVar());
     n("  %s = %s.getPos();", CURSOR_NAME, REGISTER_NAME);
     n("}");
     return null;
@@ -279,6 +281,7 @@ public class CodeGeneratorFromIst
       n("  if(true) break %s;", node.getLabel());
     }
     n("}else{");
+    capture(node.getVar());
     n("  %s = %s.getPos();", CURSOR_NAME, REGISTER_NAME);
     n("}");
     return null;
@@ -299,11 +302,18 @@ public class CodeGeneratorFromIst
       n("  if(true) break %s;", node.getLabel());
     }
     n("}else{");
+    capture(node.getVar());
     n("  %s = %s.getPos();", CURSOR_NAME, REGISTER_NAME);
     n("}");
     return null;
   }
 
+
+  private void capture(Ist.Var variable) {
+    if (variable != null && variable.getName() != null) {
+      n("  %s = (%s) %s.getValue();", variable.getName(), variable.getType(), REGISTER_NAME);
+    }
+  }
 
   @Override
   public Void visit(NewCursorVar node, CodeContext context) {

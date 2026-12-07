@@ -9,7 +9,7 @@ class SymbolGenerator(val prefix: String) {
     result
   }
 
-  def reset() {
+  def reset(): Unit = {
     count = 0
   }
 }

@@ -1,0 +1,31 @@
+name: CI
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: sbt/setup-sbt@v1
+      - name: Test, compile benchmark parsers, and package
+        shell: bash
+        run: |
+          if ! sbt --no-colors ';testFull;benchmark/compile;package;packageDoc' 2>&1 | tee "$RUNNER_TEMP/yapp-sbt.log"; then
+            while IFS= read -r line; do
+              printf '::error::%s\n' "${line//%/%25}"
+            done < <(tail -n 20 "$RUNNER_TEMP/yapp-sbt.log")
+            exit 1
+          fi
+      - name: Generate the failure-analysis example
+        run: |
+          mkdir -p target/ci-generated
+          sbt "run --auto-cut-failure example/FailureCutParser.ypp target/ci-generated"
+          test -s target/ci-generated/FailureCutParser.java

@@ -6,6 +6,6 @@ case class SemanticException(pos: Position, message: String) extends RuntimeExce
   val column: Int = 0
 
   def getErrorMessage: String = {
-    line + ":" + column + ":" + getMessage
+    s"$line:$column:$getMessage"
   }
 }
