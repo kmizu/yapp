@@ -16,6 +16,7 @@ jobs:
           java-version: '21'
       - uses: sbt/setup-sbt@v1
       - name: Test, compile benchmark parsers, and package
+        shell: bash
         run: |
           if ! sbt testFull benchmark/compile package packageDoc 2>&1 | tee "$RUNNER_TEMP/yapp-sbt.log"; then
             while IFS= read -r line; do
