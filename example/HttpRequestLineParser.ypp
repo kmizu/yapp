@@ -1,0 +1,12 @@
+// Parse an HTTP/1.x request line with an origin-form target. Return method, target, and version.
+Object request <[ String verb = null, path = null, protocol = null; ]> =
+  verb:method " " path:target " " protocol:httpVersion "\r\n" !_
+  %{java.util.List.of("request", verb, path, protocol)};
+String method <[ Character c = null; StringBuilder text = new StringBuilder(); ]> =
+  (c:[!#$%&'*+.0-9A-Z\-^_`a-z|~] <[ text.append(c); ]>)+ %{text.toString()};
+String target <[ Character c = null; StringBuilder text = new StringBuilder("/"); ]> =
+  "/" (c:[!$&'()*+,./0-9:;=?@A-Z_~a-z\-] <[ text.append(c); ]>
+       / "%" <[ text.append('%'); ]> c:hex <[ text.append(c); ]> c:hex <[ text.append(c); ]>)* %{text.toString()};
+String httpVersion <[ String spelling = null; ]> =
+  (spelling:"HTTP/1.1" / spelling:"HTTP/1.0") %{spelling};
+Character hex <[ Character c = null; ]> = c:[0-9A-Fa-f] %{c};

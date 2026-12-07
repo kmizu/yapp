@@ -80,4 +80,7 @@ directly.
 | [Command AST](example/CommandAstParser.ypp) | 10 | Keyword fallback, quoted Unicode text and empty strings, malformed commands |
 | [S-expression AST](example/SExpressionAstParser.ypp) | 9 | Empty and nested lists, 64 levels of nesting, mismatched delimiters |
 | [CSV recognizer](example/CsvRecognizer.ypp) | 9 | Empty fields, escaped quotes, multiline fields, malformed quoting |
+| [INI configuration](example/IniParser.ypp) | 8 | Ordered sections and settings, duplicate keys, comments, CRLF and final lines without a newline |
+| [HTTP request line](example/HttpRequestLineParser.ypp) | 10 | HTTP/1.0 and HTTP/1.1, extension methods, origin-form targets, percent escapes and strict CRLF |
+| [URL query](example/UrlQueryParser.ypp) | 8 | Ordered raw pairs, duplicate keys, missing and empty values, malformed percent escapes |
 | [Existing expression example](example/ExpressionParser.ypp) | 7 | Numeric captures, computed values, incomplete expressions |

@@ -1,0 +1,12 @@
+// Parse raw query pairs in order, preserving duplicate keys, empty values and percent escapes.
+Object query <[ Object field = null; java.util.ArrayList<Object> fields = new java.util.ArrayList<>(); ]> =
+  ((field:pair <[ fields.add(field); ]>) ("&" field:pair <[ fields.add(field); ]>)*)? !_
+  %{java.util.List.copyOf(fields)};
+Object pair <[ String key = null, fieldValue = null; ]> =
+  key:name ("=" fieldValue:component)? %{java.util.List.of(key, java.util.Optional.ofNullable(fieldValue))};
+String name <[ String text = null; ]> = &unit text:component %{text};
+String component <[ String spelling = null; StringBuilder text = new StringBuilder(); ]> =
+  (spelling:unit <[ text.append(spelling); ]>)* %{text.toString()};
+String unit <[ Character c = null, hi = null, lo = null; ]> =
+  "%" hi:hex lo:hex %{"%" + hi + lo} / c:[a-zA-Z0-9._~+\-] %{c.toString()};
+Character hex <[ Character c = null; ]> = c:[0-9a-fA-F] %{c};

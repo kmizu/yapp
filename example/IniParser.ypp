@@ -1,0 +1,14 @@
+// Return ordered section and setting nodes. Comments and blank lines are skipped.
+Object document <[ Object node = null; java.util.ArrayList<Object> nodes = new java.util.ArrayList<>(); ]> =
+  ((node:entry <[ nodes.add(node); ]>) / ignored)* !_ %{java.util.List.copyOf(nodes)};
+Object entry <[ String name = null, text = null; ]> =
+  space "[" name:identifier "]" space lineEnd %{java.util.List.of("section", name)}
+  / space name:identifier space "=" space text:value lineEnd %{java.util.List.of("setting", name, text.stripTrailing())};
+ignored = space [;#] [^\r\n]* lineEnd / space newline / [ \t]+ !_ ;
+lineEnd = newline / !_;
+newline = "\r\n" / "\n";
+space = [ \t]*;
+String identifier <[ Character c = null; StringBuilder text = new StringBuilder(); ]> =
+  (c:[a-zA-Z0-9_.\-] <[ text.append(c); ]>)+ %{text.toString()};
+String value <[ Character c = null; StringBuilder text = new StringBuilder(); ]> =
+  (c:[^\r\n] <[ text.append(c); ]>)* %{text.toString()};
