@@ -52,7 +52,7 @@ GitHub Actions validates pushes and pull requests with JDK 21. Run the same
 build checks locally from the repository root.
 
 ```sh
-sbt testFull benchmark/compile package packageDoc
+sbt ';testFull;benchmark/compile;package;packageDoc'
 ```
 
 `testFull` runs all tests, including differential checks of the generated

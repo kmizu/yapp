@@ -18,7 +18,7 @@ jobs:
       - name: Test, compile benchmark parsers, and package
         shell: bash
         run: |
-          if ! sbt testFull benchmark/compile package packageDoc 2>&1 | tee "$RUNNER_TEMP/yapp-sbt.log"; then
+          if ! sbt --no-colors ';testFull;benchmark/compile;package;packageDoc' 2>&1 | tee "$RUNNER_TEMP/yapp-sbt.log"; then
             while IFS= read -r line; do
               printf '::error::%s\n' "${line//%/%25}"
             done < <(tail -n 20 "$RUNNER_TEMP/yapp-sbt.log")
