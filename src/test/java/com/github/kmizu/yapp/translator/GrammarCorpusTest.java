@@ -9,6 +9,7 @@ import java.net.URLClassLoader;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import javax.tools.ToolProvider;
 
 import org.junit.Rule;
@@ -77,6 +78,47 @@ public class GrammarCorpusTest {
         accepts("\"a,b\",\"say \"\"hi\"\"\"\n", null),
         accepts("\"first\nsecond\",日本語", null), accepts(",a,,", null),
         rejects("\"open"), rejects("\"closed\"x"), rejects("a\"b"), rejects("a\rb"));
+  }
+
+  @Test
+  public void iniPreservesSectionsSettingsAndDuplicateKeys() throws Exception {
+    check("IniParser",
+        accepts("", List.of()),
+        accepts("  # comment\r\n\r\n [server] \r\nport = 8080  \r\nname=東京", List.of(
+            List.of("section", "server"), List.of("setting", "port", "8080"),
+            List.of("setting", "name", "東京"))),
+        accepts("key=\nkey=a=b\n; comment\n \t", List.of(
+            List.of("setting", "key", ""), List.of("setting", "key", "a=b"))),
+        accepts("[a]\nx=1\n[b]\nx=2\n", List.of(
+            List.of("section", "a"), List.of("setting", "x", "1"),
+            List.of("section", "b"), List.of("setting", "x", "2"))),
+        rejects("[broken\nx=1"), rejects("=missing-key"), rejects("[a] trailing"),
+        rejects("key\rvalue=1"));
+  }
+
+  @Test
+  public void httpRequestLinePreservesMethodTargetAndVersion() throws Exception {
+    check("HttpRequestLineParser",
+        accepts("GET / HTTP/1.1\r\n", List.of("request", "GET", "/", "HTTP/1.1")),
+        accepts("GET /search?q=a%20b&x=1 HTTP/1.1\r\n",
+            List.of("request", "GET", "/search?q=a%20b&x=1", "HTTP/1.1")),
+        accepts("PROPFIND /a-b HTTP/1.0\r\n", List.of("request", "PROPFIND", "/a-b", "HTTP/1.0")),
+        accepts("M-SEARCH / HTTP/1.1\r\n", List.of("request", "M-SEARCH", "/", "HTTP/1.1")),
+        rejects("GET /bad%2 HTTP/1.1\r\n"), rejects("GET /#fragment HTTP/1.1\r\n"),
+        rejects("GET / HTTP/2.0\r\n"), rejects("GET / HTTP/1.1\n"),
+        rejects("GET  / HTTP/1.1\r\n"), rejects("GET / HTTP/1.1\r\nHost: example\r\n"));
+  }
+
+  @Test
+  public void urlQueryPreservesOrderPresenceAndRawEscapes() throws Exception {
+    check("UrlQueryParser",
+        accepts("", List.of()),
+        accepts("mode&empty=&tag=red&tag=blue", List.of(
+            List.of("mode", Optional.empty()), List.of("empty", Optional.of("")),
+            List.of("tag", Optional.of("red")), List.of("tag", Optional.of("blue")))),
+        accepts("q=%E6%9D%B1+city&x=%26%3d", List.of(
+            List.of("q", Optional.of("%E6%9D%B1+city")), List.of("x", Optional.of("%26%3d")))),
+        rejects("x=%"), rejects("x=%G1"), rejects("a=1&"), rejects("=missing"), rejects("a&&b"));
   }
 
   private void check(String name, Sample... samples) throws Exception {
